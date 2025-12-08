@@ -47,7 +47,7 @@ SHEETS_CONFIG = {
 
 # Tag inference settings
 TAG_INFERENCE = {
-    "enabled": True,
+    "enabled": False,
     "url_patterns": {
         "postgresql/flexible-server": "flexibleserver",
         "postgresql/extensions": "extensions",
