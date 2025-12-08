@@ -1,3 +1,125 @@
+# Excel to JSON Converter (Dev Hub)
+
+This repository contains a converter that reads a structured Excel workbook and produces a merged JSON file of resource cards used by the Dev Hub.
+
+This README explains how to set up, run, and customize the converter step-by-step for a new contributor.
+
+## Requirements
+
+- Python 3.8+ installed
+- Create a virtual environment (recommended)
+- Install dependencies:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+## Files and Structure
+
+- `excel_to_json_converter.py`: Main converter script.
+- `config.py`: Configuration for sheet mappings, validation, and tag inference.
+- `app-dev-hub-v5.xlsx`: Input Excel workbook (default path in `config.py`).
+- `output/`: Directory where generated files are written:
+  - `templates.json` - generated JSON output
+  - `validation_report.txt` - validation summary
+  - `statistics.json` - conversion stats
+  - `converter.log` - detailed run log
+  - keep the source excel file in root
+
+## Quick Start
+
+1. Activate virtual environment (see above).
+2. Place your Excel workbook at the path specified by `config.INPUT_FILE` or pass it with `--input`.
+3. Run the converter:
+
+```powershell
+python excel_to_json_converter.py
+```
+
+4. Optional: disable tag inference for a single run:
+
+```powershell
+python excel_to_json_converter.py --no-inference
+```
+
+## CLI Options
+
+- `--input`: Path to the input Excel file (default from `config.py`).
+- `--output`: Path to output JSON file.
+- `--validate-only`: Validate an existing JSON output instead of converting.
+- `--verbose`: Enable debug logging.
+- `--no-inference`: Disable automatic tag inference for this run.
+
+## How the Converter Works (High Level)
+
+- First pass: `Learning Path` sheets are processed to collect learning-path metadata keyed by `Link`.
+- Second pass: Content sheets (App Dev, AI, Analytics, Blogs, Samples) are processed. Each row is keyed by `Link` and merged into a single resource card.
+- Tags are built from explicit tag columns, `featured` flag, and learning-path title (normalized). Tag inference can be enabled/disabled via `config.py` or `--no-inference`.
+- When a Link appears in both LP and a content sheet, the content sheet's `Title` and `Description` take precedence for the main `title` / `description` fields; LP metadata is attached as `learningPathTitle`, `learningPathDescription`, and optional `tileNumber`.
+
+## Configuration Notes (`config.py`)
+
+- `SHEETS_CONFIG`: Maps Excel sheet names to behavior. Edit this if your sheet names differ.
+- `TAG_INFERENCE['enabled']`: Turn on/off inference. The project default can be changed here.
+- `VALIDATION`: Adjust required fields, URL schemes, and minimum tags.
+
+## Expected Excel Columns
+
+- Learning Path subsheet:
+
+  - `Learning Path Title`: section title used for LP tagging
+  - `Card title`: becomes `learningPathTitle`
+  - `Description`: becomes `learningPathDescription`
+  - `Link`: canonical URL (used as unique key)
+  - `No.`: optional tile number for LP entries
+  - `Featured`: optional `Yes` to mark as featured
+
+- Content subsheets (App Dev, AI, Blogs, ...):
+  - `Title`, `Link`, `Description`, optional `Tags`, `Featured`, `Priority/Importance`, `Last Updated Date`
+
+## Tag Rules
+
+- Explicit tags: from `Tags` column and any `Unnamed` columns — multiple tags can be separated by `,` or `;`.
+- Featured: any row with `Featured` value `yes` (case-insensitive) will include the `featured` tag.
+- Learning Path tag: normalized value of `Learning Path Title` is added for LP entries.
+- Inference: when enabled, tags may also be inferred from URL/title/description patterns configured in `config.TAG_INFERENCE`.
+
+## Troubleshooting
+
+- If the converter complains about missing required fields, open `config.py` and inspect `VALIDATION['required_fields']`.
+- If `templates.json` looks wrong, check `output/converter.log` for warnings and `output/validation_report.txt` for errors.
+
+## Example Runs
+
+Generate JSON and save outputs:
+
+```powershell
+python excel_to_json_converter.py --input app-dev-hub-v5.xlsx --output output/templates.json
+```
+
+Validate an existing output:
+
+```powershell
+python excel_to_json_converter.py --validate-only --output output/templates.json
+```
+
+## Contributing
+
+- Make small, focused changes and run the converter locally to verify output.
+- Update `README.md` when you add new sheets or change expected columns.
+
+## Next steps I can help with
+
+- Add unit tests for tag extraction and LP merging.
+- Add an example Excel file with sample rows.
+- Automate a pre-commit check that runs the converter in validation-only mode.
+
+---
+
+Created/updated by automation. Ask me to adjust wording or add examples you want included.
+
 # Excel to JSON Converter for Dev Hub Content
 
 A robust Python application that converts Excel files containing developer hub content into structured JSON format with comprehensive tag processing, validation, and error handling.
